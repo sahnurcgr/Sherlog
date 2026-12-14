@@ -1,0 +1,15 @@
+
+--- friday.csv: 547,557 satır
+Boş hücre yok.
+
+--- monday.csv: 371,624 satır
+Boş hücre yok.
+
+--- thursday.csv: 362,076 satır
+Boş hücre yok.
+
+--- tuesday.csv: 322,078 satır
+Boş hücre yok.
+
+--- wednesday.csv: 496,641 satır
+Boş hücre yok.

@@ -1,0 +1,117 @@
+
+================================================================================
+CIC-IDS2017: 5 dosya
+================================================================================
+
+--- friday.csv
+Satır (başlık dahil): 547,558 | tamamen boş satır: 0 | UTF-8 olmayan satır: 0
+Sütun sayısı: 91 | başında/sonunda boşluk olan: 0 | tekrar eden ad: yok
+Sütunlar: ['id', 'Flow ID', 'Src IP', 'Src Port', 'Dst IP', 'Dst Port', 'Protocol', 'Timestamp', 'Flow Duration', 'Total Fwd Packet', 'Total Bwd packets', 'Total Length of Fwd Packet', 'Total Length of Bwd Packet', 'Fwd Packet Length Max', 'Fwd Packet Length Min', 'Fwd Packet Length Mean', 'Fwd Packet Length Std', 'Bwd Packet Length Max', 'Bwd Packet Length Min', 'Bwd Packet Length Mean', 'Bwd Packet Length Std', 'Flow Bytes/s', 'Flow Packets/s', 'Flow IAT Mean', 'Flow IAT Std', 'Flow IAT Max', 'Flow IAT Min', 'Fwd IAT Total', 'Fwd IAT Mean', 'Fwd IAT Std', 'Fwd IAT Max', 'Fwd IAT Min', 'Bwd IAT Total', 'Bwd IAT Mean', 'Bwd IAT Std', 'Bwd IAT Max', 'Bwd IAT Min', 'Fwd PSH Flags', 'Bwd PSH Flags', 'Fwd URG Flags', 'Bwd URG Flags', 'Fwd RST Flags', 'Bwd RST Flags', 'Fwd Header Length', 'Bwd Header Length', 'Fwd Packets/s', 'Bwd Packets/s', 'Packet Length Min', 'Packet Length Max', 'Packet Length Mean', 'Packet Length Std', 'Packet Length Variance', 'FIN Flag Count', 'SYN Flag Count', 'RST Flag Count', 'PSH Flag Count', 'ACK Flag Count', 'URG Flag Count', 'CWR Flag Count', 'ECE Flag Count', 'Down/Up Ratio', 'Average Packet Size', 'Fwd Segment Size Avg', 'Bwd Segment Size Avg', 'Fwd Bytes/Bulk Avg', 'Fwd Packet/Bulk Avg', 'Fwd Bulk Rate Avg', 'Bwd Bytes/Bulk Avg', 'Bwd Packet/Bulk Avg', 'Bwd Bulk Rate Avg', 'Subflow Fwd Packets', 'Subflow Fwd Bytes', 'Subflow Bwd Packets', 'Subflow Bwd Bytes', 'FWD Init Win Bytes', 'Bwd Init Win Bytes', 'Fwd Act Data Pkts', 'Fwd Seg Size Min', 'Active Mean', 'Active Std', 'Active Max', 'Active Min', 'Idle Mean', 'Idle Std', 'Idle Max', 'Idle Min', 'ICMP Code', 'ICMP Type', 'Total TCP Flow Time', 'Label', 'Attempted Category']
+Timestamp örnekleri: ['2017-07-07 11:59:50.315195', '2017-07-07 11:59:50.316273', '2017-07-07 12:00:31.388567'] ... ['2017-07-07 17:52:03.285040', '2017-07-07 18:33:45.701233', '2017-07-07 13:46:39.176784']
+Saniye içeren zaman oranı: %100.0
+Saat dağılımı (12 saatlik sorunu için; 13+ hiç yoksa öğleden sonra 1-5 olarak yazılmış):
+    {11: 2, 12: 37888, 13: 54718, 14: 42061, 15: 10917, 16: 32714, 17: 179063, 18: 78400, 19: 110759, 20: 1035}
+Sayısal sütunlarda Infinity: 0 | NaN: 0
+Negatif Flow Duration: 0
+Source Port: sayıya çevrilemeyen 0 | 0-65535 dışı 0
+Destination Port: sayıya çevrilemeyen 0 | 0-65535 dışı 0
+Etiketler:
+   'BENIGN': 288,544
+   'Portscan': 159,066
+   'DDoS': 95,144
+   'Botnet - Attempted': 4,067
+   'Botnet': 736
+Attempted Category: {-1: 543490, 1: 4067}
+Zaman sırası: dosya zamana göre sıralı mı? False | aynı zamanı paylaşan akış oranı: %1.5
+
+--- monday.csv
+Satır (başlık dahil): 371,625 | tamamen boş satır: 0 | UTF-8 olmayan satır: 0
+Sütun sayısı: 91 | başında/sonunda boşluk olan: 0 | tekrar eden ad: yok
+Timestamp örnekleri: ['2017-07-03 11:56:34.157427', '2017-07-03 11:56:55.428911', '2017-07-03 11:57:21.057686'] ... ['2017-07-03 15:29:47.488825', '2017-07-03 17:05:15.705090', '2017-07-03 20:00:41.179767']
+Saniye içeren zaman oranı: %100.0
+Saat dağılımı (12 saatlik sorunu için; 13+ hiç yoksa öğleden sonra 1-5 olarak yazılmış):
+    {11: 687, 12: 57100, 13: 58551, 14: 56732, 15: 33816, 16: 42335, 17: 37009, 18: 36236, 19: 47645, 20: 1513}
+Sayısal sütunlarda Infinity: 6 | NaN: 0
+   Flow Bytes/s: inf=3 nan=0
+   Flow Packets/s: inf=3 nan=0
+Negatif Flow Duration: 0
+Source Port: sayıya çevrilemeyen 0 | 0-65535 dışı 0
+Destination Port: sayıya çevrilemeyen 0 | 0-65535 dışı 0
+Etiketler:
+   'BENIGN': 371,624
+Attempted Category: {-1: 371624}
+Zaman sırası: dosya zamana göre sıralı mı? False | aynı zamanı paylaşan akış oranı: %0.1
+
+--- thursday.csv
+Satır (başlık dahil): 362,077 | tamamen boş satır: 0 | UTF-8 olmayan satır: 0
+Sütun sayısı: 91 | başında/sonunda boşluk olan: 0 | tekrar eden ad: yok
+Timestamp örnekleri: ['2017-07-06 11:59:05.720779', '2017-07-06 11:59:00.490140', '2017-07-06 11:59:00.491104'] ... ['2017-07-06 18:04:58.308001', '2017-07-06 15:37:11.000885', '2017-07-06 16:59:13.368885']
+Saniye içeren zaman oranı: %100.0
+Saat dağılımı (12 saatlik sorunu için; 13+ hiç yoksa öğleden sonra 1-5 olarak yazılmış):
+    {11: 6, 12: 47305, 13: 34098, 14: 31650, 15: 14010, 16: 37484, 17: 42298, 18: 117934, 19: 35736, 20: 1555}
+Sayısal sütunlarda Infinity: 2 | NaN: 0
+   Flow Bytes/s: inf=1 nan=0
+   Flow Packets/s: inf=1 nan=0
+Negatif Flow Duration: 0
+Source Port: sayıya çevrilemeyen 0 | 0-65535 dışı 0
+Destination Port: sayıya çevrilemeyen 0 | 0-65535 dışı 0
+Etiketler:
+   'BENIGN': 288,172
+   'Infiltration - Portscan': 71,767
+   'Web Attack - Brute Force - Attempted': 1,292
+   'Web Attack - XSS - Attempted': 655
+   'Web Attack - Brute Force': 73
+   'Infiltration - Attempted': 45
+   'Infiltration': 36
+   'Web Attack - XSS': 18
+   'Web Attack - SQL Injection': 13
+   'Web Attack - SQL Injection - Attempted': 5
+Attempted Category: {-1: 360079, 0: 1908, 4: 71, 2: 18}
+Zaman sırası: dosya zamana göre sıralı mı? False | aynı zamanı paylaşan akış oranı: %0.1
+
+--- tuesday.csv
+Satır (başlık dahil): 322,079 | tamamen boş satır: 0 | UTF-8 olmayan satır: 0
+Sütun sayısı: 91 | başında/sonunda boşluk olan: 0 | tekrar eden ad: yok
+Timestamp örnekleri: ['2017-07-04 11:53:44.398274', '2017-07-04 11:54:12.355218', '2017-07-04 11:54:32.240412'] ... ['2017-07-04 15:48:02.294631', '2017-07-04 19:57:38.061710', '2017-07-04 12:09:58.996178']
+Saniye içeren zaman oranı: %100.0
+Saat dağılımı (12 saatlik sorunu için; 13+ hiç yoksa öğleden sonra 1-5 olarak yazılmış):
+    {11: 1424, 12: 66468, 13: 42795, 14: 42079, 15: 12186, 16: 25404, 17: 50876, 18: 34765, 19: 45978, 20: 103}
+Sayısal sütunlarda Infinity: 0 | NaN: 0
+Negatif Flow Duration: 0
+Source Port: sayıya çevrilemeyen 0 | 0-65535 dışı 0
+Destination Port: sayıya çevrilemeyen 0 | 0-65535 dışı 0
+Etiketler:
+   'BENIGN': 315,106
+   'FTP-Patator': 3,972
+   'SSH-Patator': 2,961
+   'SSH-Patator - Attempted': 27
+   'FTP-Patator - Attempted': 12
+Attempted Category: {-1: 322039, 3: 27, 0: 10, 2: 2}
+Zaman sırası: dosya zamana göre sıralı mı? False | aynı zamanı paylaşan akış oranı: %0.1
+
+--- wednesday.csv
+Satır (başlık dahil): 496,642 | tamamen boş satır: 0 | UTF-8 olmayan satır: 0
+Sütun sayısı: 91 | başında/sonunda boşluk olan: 0 | tekrar eden ad: yok
+Timestamp örnekleri: ['2017-07-05 11:43:34.783702', '2017-07-05 11:43:35.484765', '2017-07-05 11:43:36.375217'] ... ['2017-07-05 13:04:59.752472', '2017-07-05 18:20:02.014027', '2017-07-05 14:59:58.680504']
+Saniye içeren zaman oranı: %100.0
+Saat dağılımı (12 saatlik sorunu için; 13+ hiç yoksa öğleden sonra 1-5 olarak yazılmış):
+    {11: 10486, 12: 42014, 13: 207677, 14: 52660, 15: 17837, 16: 36311, 17: 46706, 18: 47178, 19: 33246, 20: 2526}
+Sayısal sütunlarda Infinity: 2 | NaN: 0
+   Flow Bytes/s: inf=1 nan=0
+   Flow Packets/s: inf=1 nan=0
+Negatif Flow Duration: 0
+Source Port: sayıya çevrilemeyen 0 | 0-65535 dışı 0
+Destination Port: sayıya çevrilemeyen 0 | 0-65535 dışı 0
+Etiketler:
+   'BENIGN': 319,120
+   'DoS Hulk': 158,468
+   'DoS GoldenEye': 7,567
+   'DoS Slowloris': 3,859
+   'DoS Slowhttptest - Attempted': 3,368
+   'DoS Slowloris - Attempted': 1,847
+   'DoS Slowhttptest': 1,740
+   'DoS Hulk - Attempted': 581
+   'DoS GoldenEye - Attempted': 80
+   'Heartbleed': 11
+Attempted Category: {-1: 490765, 0: 2927, 6: 2804, 5: 138, 4: 4, 2: 3}
+Zaman sırası: dosya zamana göre sıralı mı? False | aynı zamanı paylaşan akış oranı: %2.8

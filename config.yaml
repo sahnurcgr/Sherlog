@@ -1,0 +1,42 @@
+# SherLog yapılandırması
+# Ortak varsayılanlar burada. Bilgisayarına özel değerleri (ör. veri yolları)
+# config.local.yaml dosyasına yaz; o dosya Git'e girmez ve buradakilerin üzerine yazılır.
+
+seed: 42
+
+paths:
+  cic_raw: data/raw/cic_engelen       # Engelen vd. (WTMC 2021) düzeltilmiş CIC-IDS2017
+  unsw_raw: data/raw/unsw             # UNSW-NB15_1..4.csv + NUSW-NB15_features.csv
+  records_db: data/records.db
+  results_db: data/results.db
+  splits: data/splits                 # train / val / test Parquet dosyaları
+  models: models
+  prompts: prompts
+  logs: logs
+
+logging:
+  level: INFO
+
+data:                                 # F1 - ayrıntılar: docs/veri_kurallari.md
+  label_correction: true              # FR-06: Attempted -> BENIGN
+  window_seconds: 60                  # FR-07: W
+  split: [0.70, 0.15, 0.15]           # FR-09
+  unseen_attacks:                     # FR-10: karar bekliyor (veri_kurallari.md 4.4)
+    cic: []
+    unsw: []
+
+context:
+  row_limit: 20                       # varsayılan; bağlam penceresine sığacak değerde tutulur
+  window_minutes: 5
+
+llm:
+  host: http://127.0.0.1:11434        # yalnızca yerel Ollama
+  model: qwen2.5:7b-instruct-q4_K_M
+  num_ctx: 4096
+  temperature: 0
+  seed: 42
+  timeout_seconds: 120
+
+verify:
+  enabled: true                       # FR-39: kapalı mod için false
+  time_tolerance_seconds: 60

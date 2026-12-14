@@ -1,0 +1,16 @@
+# Doğrudan kullanılan paketler. Sabit sürümler requirements.lock dosyasındadır.
+# PyTorch bu listede yok: bilgisayarına göre ayrıca kur (README).
+pandas
+numpy
+pyarrow
+scikit-learn
+xgboost
+shap
+scipy
+statsmodels
+openpyxl
+pyyaml
+nicegui
+requests
+pytest
+ruff

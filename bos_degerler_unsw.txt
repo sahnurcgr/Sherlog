@@ -1,0 +1,27 @@
+
+--- UNSW-NB15_1.csv: 700,001 satır
+Boş hücre yok.
+
+--- UNSW-NB15_2.csv: 700,001 satır
+sütun                          boş hücre  tür
+is_ftp_login                     307,038  isteğe bağlı  örnek: ''
+ct_ftp_cmd                       307,038  isteğe bağlı  örnek: ' '
+ct_flw_http_mthd                 285,256  isteğe bağlı  örnek: ''
+Yalnızca isteğe bağlı sütunu boş olan satır: 312,799
+Bu satırların etiket dağılımı (label): {'0': 260050, '1': 52749}
+
+--- UNSW-NB15_3.csv: 700,001 satır
+sütun                          boş hücre  tür
+is_ftp_login                     689,429  isteğe bağlı  örnek: ''
+ct_ftp_cmd                       689,429  isteğe bağlı  örnek: ' '
+ct_flw_http_mthd                 656,405  isteğe bağlı  örnek: ''
+Yalnızca isteğe bağlı sütunu boş olan satır: 700,001
+Bu satırların etiket dağılımı (label): {'0': 542576, '1': 157425}
+
+--- UNSW-NB15_4.csv: 440,044 satır
+sütun                          boş hücre  tür
+is_ftp_login                     433,412  isteğe bağlı  örnek: ''
+ct_ftp_cmd                       433,412  isteğe bağlı  örnek: ' '
+ct_flw_http_mthd                 406,484  isteğe bağlı  örnek: ''
+Yalnızca isteğe bağlı sütunu boş olan satır: 440,044
+Bu satırların etiket dağılımı (label): {'0': 351150, '1': 88894}

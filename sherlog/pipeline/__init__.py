@@ -1,0 +1,1 @@
+"""Özet döngüsü ve kuyruk."""
