@@ -5,8 +5,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# Bilgisayara özel yapılandırma
+# Bilgisayara özel yapılandırma ve gizli anahtarlar
 config.local.yaml
+.env
 
 # Veri, çıktı ve modeller (büyük ve yeniden üretilebilir)
 data/
@@ -18,3 +19,4 @@ logs/
 # Editör
 .vscode/
 .ipynb_checkpoints/
+*.egg-info/

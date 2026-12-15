@@ -1,10 +1,11 @@
 # SherLog
 
-SOC analistleri için hibrit anomali tespiti ve yerel dil modeliyle kayda dayalı Türkçe olay özeti.
-Ankara Üniversitesi, BLM 4061 Bitirme Projesi.
+SOC analistleri için hibrit anomali tespiti ve dil modeliyle kayda dayalı Türkçe olay özeti.
+Ankara Üniversitesi, Bilgisayar Mühendisliği Bölümü, BLM 4061 Araştırma Projesi I.
 
 - Tespit katmanı: Halime Şahnur Çöğür
-- Dil modeli katmanı: Yağmur
+- Dil modeli katmanı: Yağmur Kalyoncu
+- Danışman: Dr. Öğr. Üyesi Merve Özkan
 
 ## Klasör yapısı
 
@@ -13,8 +14,11 @@ sherlog/            kaynak kod (paketler: core, data, detect, explain, context, 
 tests/              pytest testleri
 docs/               veri kuralları ve diğer proje notları
 notebooks/          veri inceleme betikleri ve deneme not defterleri
+prompts/            dil modeli istem şablonları (v1.txt …)
+scripts/            komut satırından çalıştırılan betikler (içe aktarma, eğitim, oynatma)
 config.yaml         ortak yapılandırma
 config.local.yaml   bilgisayara özel yapılandırma (Git'e girmez)
+.env                API anahtarları (Git'e girmez)
 data/               ham veri, veritabanları, Parquet dosyaları (Git'e girmez)
 models/, logs/      eğitilmiş modeller ve günlükler (Git'e girmez)
 ```
@@ -28,7 +32,7 @@ models/, logs/      eğitilmiş modeller ve günlükler (Git'e girmez)
 2. **Depoyu klonla ve ortamı kur:**
    ```powershell
    git clone <depo adresi>
-   cd sherlog
+   cd Sherlog
    py -3.11 -m venv .venv
    .venv\Scripts\Activate.ps1
    python -m pip install --upgrade pip
@@ -47,13 +51,18 @@ models/, logs/      eğitilmiş modeller ve günlükler (Git'e girmez)
    pip install -r requirements.lock
    ```
    requirements.lock henüz yoksa `pip install -r requirements.txt`.
-5. **Kontrol:**
+5. **Projeyi paket olarak kur** (bir kez; `import sherlog` her klasörden çalışır):
+   ```powershell
+   pip install -e .
+   ```
+6. **Kontrol:**
    ```powershell
    pytest
    ruff check .
    ```
-6. **Ollama** (dil modeli için, ayrı uygulama): ollama.com'dan kur, sonra
-   `ollama pull qwen2.5:7b-instruct-q4_K_M`. Yalnızca 127.0.0.1 üzerinden kullanılır.
+7. **Dil modeli:** yerel çalışma için Ollama'yı ollama.com'dan kur, sonra
+   `ollama pull qwen2.5:7b-instruct-q4_K_M`. Ollama yalnızca 127.0.0.1 üzerinden kullanılır.
+   Uzak bir LLM API'si kullanılacaksa anahtar `.env` dosyasına yazılır; ayrıntılar netleşince bu bölüm güncellenecek.
 
 ## Veri
 
@@ -72,7 +81,16 @@ Veri okuma ve temizleme kuralları: [docs/veri_kurallari.md](docs/veri_kurallari
 
 ## Çalışma kuralları
 
+- `main` dalına doğrudan gönderilmez. Her görev için `ad/görev-no-kısa-ad` biçiminde bir dal açılır
+  (ör. `yagmur/H01-04-entity-extractor`); iş bitince birleştirme isteği (PR) açılır, diğer kişi inceleyip onaylar.
 - Yeni paket kurduğunda listeyi güncelle ve depoya gönder:
-  `pip freeze > requirements.lock` (torch satırlarını sil; PyTorch bilgisayara göre ayrıca kurulur).
+  ```powershell
+  python -m pip freeze --exclude torch | Out-File -Encoding ascii requirements.lock
+  ```
+  (PyTorch bilgisayara göre ayrıca kurulduğu için listede yer almaz. `pip freeze > requirements.lock`
+  kullanma: Windows PowerShell dosyayı UTF-16 kaydeder ve Git onu okuyamaz.)
+- Ortak dosyalarda (requirements, config.yaml, sherlog/core) değişiklik yapmadan önce diğer kişiye haber ver;
+  config.yaml'da herkes kendi paketinin bölümünü değiştirir.
 - Göndermeden önce `pytest` ve `ruff check .` temiz geçmeli (NFR-07, DC-06).
 - Not defterinde işe yarayan kod `sherlog/` paketine taşınır; testler paketteki kodu sınar.
+- API anahtarı, veri ve veritabanı dosyaları Git'e girmez (.gitignore).

@@ -1,0 +1,9 @@
+#!/bin/sh
+# main dalına doğrudan gönderimi engeller.
+while read yerel_ref yerel_sha uzak_ref uzak_sha; do
+  if [ "$uzak_ref" = "refs/heads/main" ]; then
+    echo "main dalına doğrudan gönderim kapalı. Dal açıp birleştirme isteği (PR) kullanın."
+    exit 1
+  fi
+done
+exit 0
