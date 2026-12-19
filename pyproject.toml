@@ -12,6 +12,7 @@ include = ["sherlog*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]   # "pytest" komutu proje kökünden sherlog paketini bulsun
 
 [tool.ruff]
 line-length = 110

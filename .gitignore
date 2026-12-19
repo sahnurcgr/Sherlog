@@ -10,7 +10,7 @@ config.local.yaml
 .env
 
 # Veri, çıktı ve modeller (büyük ve yeniden üretilebilir)
-data/
+/data/
 *.db
 *.parquet
 models/
@@ -20,3 +20,8 @@ logs/
 .vscode/
 .ipynb_checkpoints/
 *.egg-info/
+
+# Okul belgeleri ve dönem planı (depoya girmez)
+Belgeler/
+Sherlog_Donem_Plani.xlsx
+~$*
