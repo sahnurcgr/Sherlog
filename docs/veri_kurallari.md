@@ -40,9 +40,9 @@ Kayıt numarası dosya sırasına ve dosyadaki satır sırasına göre verilir. 
 
 ### 2.3 SHA-256 (FR-03)
 
-- Satırın ham baytlarından, satır sonu (`\r\n` / `\n`) ve dosya başındaki BOM çıkarıldıktan sonra hesaplanır.
+- Satırın UTF-8 bayt dizisinden hesaplanır; satır sonu (`\r\n` / `\n`) ve dosya başındaki BOM özete girmez.
 - Hesaplama temizlikten (boşluk kırpma, etiket düzeltme vb.) **önce** yapılır.
-- Bir satır UTF-8 olarak çözülemezse cp1252 ile çözülür ve günlüğe uyarı yazılır. İncelenen iki veri setinde böyle satır yok, ama kural genel olarak kalır.
+- Bir satır UTF-8 olarak çözülemezse cp1252 ile çözülür, UTF-8'e çevrilir ve SHA-256 bu bayt dizisinden hesaplanır (tasarım belgesi 7.1, FR-03). Günlüğe uyarı yazılır. İncelenen iki veri setinde böyle satır yok, ama kural genel olarak kalır.
 
 ---
 
@@ -204,6 +204,7 @@ Engelen sürümünde özgün veride olmayan sütunlar var: `Fwd RST Flags`, `Bwd
 ## 8. Belgelerde güncellenecek yerler
 
 Bu kurallar SRS ve tasarım belgesinde aşağıdaki değişiklikleri gerektiriyor. Değişiklikler danışmana bildirilmeli.
+Tüm projedeki belgeden sapmaların özeti ve durumu: [kararlar.md](kararlar.md).
 
 - **Veri seti tanımı:** "CIC-IDS2017, Engelen vd. (2021) düzeltilmiş sürümü"; UNSW için ham CSV'ler.
 - **FR-06 ve LabelCorrector:** Görevi "Attempted Category ≠ −1 olan akışları BENIGN yapar; yapılandırmadan kapatılabilir" olarak güncellenecek.
