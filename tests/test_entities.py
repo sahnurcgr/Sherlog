@@ -3,6 +3,7 @@
 Her test bir özet cümlesi verir ve cümleden çıkması gereken değerleri yazar.
 Beklenen değerler sözlükte verilmeyen türler için boş liste kabul edilir.
 """
+import random
 from datetime import date, time
 
 import pytest
@@ -310,3 +311,167 @@ def test_tanimli_bicimler_aday_uretmez():
 def test_aday_tipi():
     z = ex.extract("TCP 80 kullanıldı.")
     assert z.unrecognized == [Candidate("port", "TCP 80")]
+
+
+# --- Zamanın doğru okunması --------------------------------------------------
+
+@pytest.mark.parametrize("cumle, beklenen", [
+    ("2017-07-05T14:05:12+03:00", (date(2017, 7, 5), time(11, 5, 12))),
+    ("2017-07-05T01:00:00+03:00", (date(2017, 7, 4), time(22, 0))),  # gün geriye geçer
+    ("2017-07-05T14:05:12-03:00", (date(2017, 7, 5), time(17, 5, 12))),
+    ("2017-07-05 saat 14:05", (date(2017, 7, 5), time(14, 5))),
+    ("2017-07-05, 14:05", (date(2017, 7, 5), time(14, 5))),
+])
+def test_zaman_utc_ve_ayrac(cumle, beklenen):
+    _kontrol(cumle, zaman=[beklenen])
+
+
+def test_tarihli_aralik_dilim_eki_sanilmaz():
+    _kontrol("2017-07-05 14:05-14:10 arası", zaman=[(date(2017, 7, 5), time(14, 5)), (None, time(14, 10))])
+
+
+@pytest.mark.parametrize("cumle", ["2:05 PM", "14:05+03:00", "2017-07-05 2:05 PM", "2017-07-05T14:05+99:00"])
+def test_anlami_belirsiz_saat_okunmaz(cumle):
+    _kontrol(cumle, taninmayan=[("zaman", cumle)])
+
+
+# --- Açıklanmayan parçalar ---------------------------------------------------
+
+def _uyari_var(cumle):
+    sonuc = ex.extract(cumle)
+    return bool(sonuc.unrecognized or sonuc.unexplained)
+
+
+@pytest.mark.parametrize("cumle", [
+    # port: farklı yazım
+    "port: 80", "port (80)", 'port "80"', "port no 80", "port80", "80port", "80 nolu port", "80 no'lu port",
+    "80. port", "TCP/80", "80 TCP", "80'e bağlandı", "80 hedef portuna", "80 sunucu portuna",
+    "bağlantı noktası 80", "80 numaralı bağlantı noktası", "22 hedef bağlantı noktasına",
+    "port: 80 bağlantı aldı",
+    # port: liste ve aralık
+    "port 80 veya 443", "port 80/443", "80 ve 443 numaralı portlar", "80, 443 portları", "port 22-25",
+    "portlar: 80, 443", "port aralığı 20-25",
+    # port: yazım hatası, harf karışması
+    "yrmi numaralı port", "yrmi portuna", "port yrmi", "80 numralı port", "prot 80", "port 8O", "port 2 2",
+    # port: yazıyla ya da servis adıyla
+    "yirmi numaralı port", "port yirmi iki", "portu yirmi ikiydi", "seksen portuna", "yirminci port",
+    "yirmi iki nolu port", "yirmi ikiye bağlandı", "bağlantı noktası yirmi iki", "SSH portu",
+    # zaman
+    "saat 14'te", "14 saatinde", "14.05 sularında", "14;05", "14 :05", "14:5", "14h05", "saat on dörtte",
+    "on dört otuzda bağlandı", "gece yarısı", "öğleden sonra", "dün", "5 dakika sonra", "2017-07-05",
+    "05.07.2017 14:05", "2017/07/05 14:05", "5 Temmuz 2017 14:05", "5 Tem 14:05",
+    # IP
+    "10.0.0", "10.0.0.x", "10.0.0 .5", "10,0,0,5", "10[.]0[.]0[.]5", "10.0.0.5/24", "10.0.0.5-9",
+    "l0.0.0.5", "10.0.0.5O", "fe80::1", "on nokta sıfır nokta sıfır nokta beş",
+    # atıf
+    "[L42]", "[L000042]", "[l0000042]", "[ L0000042 ]", "[L0000042", "(L0000042)", "[LO000042]",
+    "[L0000042, L0000043]", "[L0000042-L0000045]", "Kayıt 42", "42. kayda göre",
+])
+def test_bicim_disi_yazim_sessizce_gecmez(cumle):
+    assert _uyari_var(cumle)
+
+
+@pytest.mark.parametrize("cumle, port", [("port 8O", []), ("10.0.0.5:8O", []), ("l0.0.0.5", [])])
+def test_harf_karismis_deger_okunmaz(cumle, port):
+    sonuc = ex.extract(cumle)
+    assert sonuc.ports == port
+    assert "0.0.0.5" not in sonuc.ips
+
+
+@pytest.mark.parametrize("cumle", [
+    "172.16.0.1 adresinden 192.168.10.50 adresine 14:05:12'de port 22 üzerinden bağlanıldı [L0000042].",
+    "Toplam 348 bağlantı ve 27 farklı hedef port görülmüştür [L0000042].",
+    "Farklı hedef port sayısı 27'dir, uyarı sayısı: 14 [L0000042].",
+    "10.0.0.5'in portlarına 120'den fazla bağlantı açıldı.",
+    "Uyarı puanı 0.97 ile eşik olan 0.80'in üzerindedir ve eşiğin 2.4 katıdır.",
+    "Akış 0.35 saniye sürdü, 1.240 bayt ve 3 MB veri taşındı.",
+    "Trafik %14.05, sonra yüzde 60 arttı.",
+    "SYN bayrağı 1 olan 45 paket gönderildi.",
+    "TLS1.2, IPv4 ve v2.10 kullanıldı; CVE-2017-0144 ve MS17-010 incelendi.",
+    "1. 172.16.0.1 adresini izlemeye alın.",
+    "Port 22 için iki aşamalı doğrulama etkinleştirin.",
+    "Farklı bir porta bağlandı, iki saat sürdü, yirmi port tarandı.",
+    "10 port tarandı.",
+])
+def test_dogru_cumlede_yanlis_alarm_yok(cumle):
+    assert not _uyari_var(cumle)
+
+
+def test_rastgele_yazimda_rakam_kaybolmaz():
+    # Hangi kelimeyle yan yana gelirse gelsin, sayı listelerden birinde görünmeli.
+    rastgele = random.Random(42)
+    parcalar = ["port", "portu", "portuna", "saat", ":", "=", "(", "-", "/", ",", "ve", "numaralı", "TCP",
+                "hedef", "'e", "bağlantı", "sunucu", "."]
+    for _ in range(5000):
+        sayi = str(rastgele.randint(100, 65000))
+        secilen = rastgele.choices(parcalar, k=rastgele.randint(1, 5))
+        secilen.insert(rastgele.randrange(len(secilen) + 1), sayi)
+        cumle = rastgele.choice(["", " "]).join(secilen)
+        z = ex.extract(cumle)
+        gorulen = [str(p) for p in z.ports] + [a.text for a in z.unrecognized + z.unexplained + z.counts]
+        assert any(sayi in metin for metin in gorulen), cumle
+
+
+# --- Sayım ve yön ------------------------------------------------------------
+
+def test_sayimlar():
+    z = ex.extract("120 bağlantı ve 15 farklı port görüldü, uyarı sayısı 14.")
+    assert {a.text for a in z.counts} == {"120 bağlantı", "15 farklı port", "sayısı 14"}
+
+
+@pytest.mark.parametrize("cumle, kaynak, hedef", [
+    ("10.0.0.5'ten 10.0.0.9'a bağlantı kuruldu.", ["10.0.0.5"], ["10.0.0.9"]),
+    ("10.0.0.5 adresinden 10.0.0.9 adresine gidildi.", ["10.0.0.5"], ["10.0.0.9"]),
+    ("10.0.0.5 IP'sinden 10.0.0.9 IP'sine gidildi.", ["10.0.0.5"], ["10.0.0.9"]),
+    ("Kaynak IP 10.0.0.5, hedef IP 10.0.0.9'dur.", ["10.0.0.5"], ["10.0.0.9"]),
+    ("10.0.0.5:4405 → 10.0.0.9:80", ["10.0.0.5"], ["10.0.0.9"]),
+    ("10.0.0.5, 10.0.0.9'a bağlandı.", [], ["10.0.0.9"]),
+    ("10.0.0.9'a ait kayıt incelendi.", [], []),
+    ("10.0.0.5'in portları tarandı.", [], []),
+])
+def test_ip_yonu(cumle, kaynak, hedef):
+    z = ex.extract(cumle)
+    assert z.sources == kaynak
+    assert z.targets == hedef
+
+
+# --- Karışık cümle denemelerinde bulunan açıklar -------------------------------
+
+@pytest.mark.parametrize("cumle", [
+    # bozuk yazılmış sayı adı; hangi sayı olduğu tahmin edilmez
+    "yrmi portu tarandı", "sksen portu tarandı", "port dötr yüz kırk üç açıktı", "ellli üç portu tarandı",
+    "hedef port yiri olarak görüldü", "yüz krk üç portunu denedi", "yirrmi üç numara portuna gitti",
+    # yazıyla sayı, alışılmadık kalıp
+    "yirmi üç ve yüz on portları tarandı", "elli üç. port denendi", "yirmi iki numaralı kapı",
+    "seksenlik port kullanıldı", "portlardan yirmi ikincisi", "port olarak dört yüz kırk üç seçildi",
+    "saat tam dört iken", "saat ikiyi beş geçe", "temmuzun beşinde görüldü",
+    # araya giren kelime, birden fazla sayı
+    "10.0.0.5 adresi 80 12 port denedi", "80 olan porta bağlandı", "port büyük ihtimalle 443",
+    "10.0.0.5 ve 6 adresleri bağlandı", "10.0.0.5;23 hedefine gidildi",
+    # servis adıyla port
+    "RDP'nin portu denendi", "MySQL servisinin portu açıktı", "Redis için kullanılan port açıktı",
+    "10.0.0.5 Modbus portunu taradı", "SSH portlarına istek gitti",
+])
+def test_karisik_yazim_sessizce_gecmez(cumle):
+    sonuc = ex.extract(cumle)
+    assert sonuc.unrecognized or sonuc.unexplained
+    assert sonuc.ports == []  # şüpheli yazımdan port değeri uydurulmaz
+
+
+@pytest.mark.parametrize("cumle", [
+    "10.0.0.5 port 80'e 12 sorgu gönderdi.",
+    "En etkili 3 öznitelik incelendi, puan 3.7 olarak hesaplandı.",
+    "Son 7 günün kayıtlarını inceleyin, parola en az 12 karakter olsun.",
+    "12 portun tamamı kapalıydı, 12 ayrı porta istek gitti.",
+    "10.0.0.5 kaynaklı 70 başarısız giriş var.",
+    "İki aşamalı doğrulama açın, üç farklı sunucu etkilendi.",
+    "10.0.0.5 bir portu tekrar tekrar denedi, diğer portları kapatın.",
+    "Hedef portu kapatın.",
+    "Trafik yüzde altmış arttı, yüzlerce bağlantı açıldı.",
+])
+def test_karisik_kumede_yanlis_alarm_yok(cumle):
+    assert not _uyari_var(cumle)
+
+
+def test_yaziyla_sayim():
+    assert [a.text for a in ex.extract("Yüz yirmi bağlantı açıldı.").counts] == ["Yüz yirmi bağlantı"]
