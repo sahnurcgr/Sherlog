@@ -3,7 +3,8 @@
 Kararlar:
 
 - işaretli: atıf yok, atıf bağlamda yok, bir değer atıflı kayıtların hiçbirinde yok, bir atıf
-  cümledeki hiçbir değerle eşleşmiyor ya da bilinmeyen anomalide saldırı adı geçiyor.
+  cümledeki hiçbir değerle eşleşmiyor, bilinmeyen anomalide saldırı adı geçiyor ya da bağlantının
+  kaynağı ile hedefi kayıttakinin tersi.
 - doğrulandı: cümledeki bütün IP, port ve zamanlar (±tolerans) atıflı kayıtlarda var.
 - doğrulanamadı: atıf geçerli, karşılaştırılacak değer yok (yorum ve öneri cümleleri).
 
@@ -38,15 +39,31 @@ TIME_NOT_IN_RECORD = "TIME_NOT_IN_RECORD"
 UNRECOGNIZED_VALUE = "UNRECOGNIZED_VALUE"
 CITATION_NOT_MATCHED = "CITATION_NOT_MATCHED"
 ALL_MATCHED = "ALL_MATCHED"
+DIRECTION_REVERSED = "DIRECTION_REVERSED"
 NO_VALUE = "NO_VALUE"
 # Not kodları
 VALUES_IN_DIFFERENT_RECORDS = "VALUES_IN_DIFFERENT_RECORDS"
 NONSTANDARD_WRITING = "NONSTANDARD_WRITING"
 SERVICE_PORT_MISMATCH = "SERVICE_PORT_MISMATCH"
 WRITTEN_NUMBER = "WRITTEN_NUMBER"
+DIRECTION_UNCERTAIN = "DIRECTION_UNCERTAIN"
 
 # "3.5", "20-25" ve "8O" tek bir port olarak yorumlanamaz.
 _TEK_SAYI_DEGIL = re.compile(r"\d\s?[.,:–-]\d|\d[OolI]|[OolI]\d")
+
+# Yön denetimi: bağlantıyı başlatmayı anlatan fiiller, öneri cümleleri ve yanıt trafiği.
+_BASLATMA = re.compile(
+    r"\bbağlan(?!t)\w+|\bsaldır(?:d|ıl|mış|ıyor|an)\w*|\btara(?:dı|ndı|mış|nmış|yan|yor|nıyor)\w*"
+    r"|\b(?:bağlantı|saldırı|istek|isteğ|paket|tarama)\w*\s+(?:\w+\s+){0,2}"
+    r"(?:yap|kur|gerçekleş|gönder|gel[dme]|aç[ıtm]|başlat|düzenle)\w*",
+    re.IGNORECASE,
+)
+_OLMUS = re.compile(r"(?:[dt][ıiuü](?:ğ\w+)?|m[ıiuü]ş\w*|[ıiuü]yor\w*)$", re.IGNORECASE)
+_ONERI = re.compile(
+    r"m[ae]l[ıi](?:d[ıi]r)?\b|\böneril|\btavsiye|\bönemlidir|\bgerek(?:ir|li|mekte|iyor)"
+    r"|\b(?:edin|engelleyin|inceleyin|izleyin|yapın|alın)\b", re.IGNORECASE,
+)
+_YANIT = re.compile(r"\b(?:yanıt|cevap|cevab|geri dön)", re.IGNORECASE)
 
 
 def _utc(metin: str) -> datetime:
@@ -98,6 +115,21 @@ class Verifier:
             sayilar = {aday.value}
         return sayilar if sayilar and sayilar <= portlar else None
 
+    @staticmethod
+    def _yon(cumle: str, kaynaklar: list[str], hedefler: list[str], atifli: list[RecordRef]) -> str | None:
+        """Cümledeki yön kayıttakinin tersiyse DIRECTION_REVERSED ya da (emin değilse) DIRECTION_UNCERTAIN.
+
+        Yalnızca atıflı kayıtların hepsinde karşı tarafta olan IP ters sayılır. Öneri cümlesi olmuş bir
+        bağlantıyı anlatmadığı için denetlenmez; yanıt trafiğinde yönün ters görünmesi doğaldır.
+        """
+        src, dst = {r.src_ip for r in atifli}, {r.dst_ip for r in atifli}
+        if not (set(hedefler) & (src - dst) or set(kaynaklar) & (dst - src)):
+            return None
+        fiiller = [m.group(0) for m in _BASLATMA.finditer(cumle)]
+        if _ONERI.search(cumle) and not any(_OLMUS.search(f) for f in fiiller):
+            return None
+        return DIRECTION_REVERSED if fiiller and not _YANIT.search(cumle) else DIRECTION_UNCERTAIN
+
     def _cumle(self, cumle: str, kayitlar: dict[str, RecordRef], uyari_turu: str) -> SentenceDecision:
         d = self._extractor.extract(cumle)
 
@@ -127,7 +159,14 @@ class Verifier:
                 return karar(ISARETLI, TIME_NOT_IN_RECORD,
                              f"Cümledeki {zaman.text} zamanı atıf yapılan kayıtla uyuşmuyor.")
 
+        yon = self._yon(cumle, d.sources, d.targets, atifli)
+        if yon == DIRECTION_REVERSED:
+            return karar(ISARETLI, DIRECTION_REVERSED,
+                         "Cümledeki kaynak ve hedef, atıf yapılan kayıttakinin tersi.")
+
         notlar = []
+        if yon == DIRECTION_UNCERTAIN:
+            notlar.append((DIRECTION_UNCERTAIN, "Kaynak ve hedef kayıttakinin tersi olabilir; kontrol edin."))
         cumle_portlari = set(d.ports)
         for aday in d.unrecognized + d.unexplained:
             bulunan = self._port_olarak(aday, portlar)

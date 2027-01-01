@@ -35,6 +35,8 @@ Karar sütunundakiler öneridir; Verifier kararları kesinleşince güncellenir.
 | `port 443 yerine port 80` | 443 ve 80 | Verifier: kayıtta olmayan değer işaretlenir; ikisi de kayıttaysa kaçar |
 | `DDoS saldırısı değildir` | DoS/DDoS | Bilinmeyen anomalide yine işaretlenir (FR-30) |
 | Portların ya da IP'lerin yer değiştirmesi | değerler tek tek doğru | Verifier: değerler tek bir kayıtta birlikte mi? |
+| Yön eki olmayan ters cümle: `X, Y ile bağlantı kurdu`, `X tarafından Y tarandı`, `X, Y sunucusunda 22 portuna bağlandı` | yön okunmaz | PromptBuilder: kaynak `'dan`, hedef `'e` ile istenir; uymayan cümle kaçar (sınırlılık) |
+| `X'in 22 portuna bağlandığı görüldü` | yön okunmaz (`'in` bağlananı da gösterebilir) | Sınırlılık |
 | Yanlış sayım (`59 kez` yerine `95 kez`) | `counts` listesinde | Verifier: bağlamdaki hazır sayımla karşılaştırma |
 | Yorumun doğruluğu | değer yok | Analist |
 
@@ -50,3 +52,13 @@ Qwen2.5-7B'nin 7 gerçek olay için yazdığı 50 cümle, biçim kısıtı olmad
 
 Kalan 6 uyarının hepsi yarım kalan yanıtlardandır. Son düzeltmeler bu 50 cümleye bakılarak yapıldığı için
 sonuç iyimserdir; yeni cümlelerle yeniden ölçülmelidir.
+
+Yön denetimi (K-17), gerçek kayıtlardan dört kalıpla üretilmiş cümleler:
+
+| | Sonuç |
+|---|---|
+| Kaynağı ve hedefi ters 1184 cümle | 892'si işaretlendi (%75) |
+| Doğru 1184 cümle | Hiçbiri işaretlenmedi |
+
+Kaçan 292 cümlenin hepsi `sunucusunda` kalıbındandır. Oran kalıplara bağlıdır; Qwen'in gerçek ters
+cümlelerindeki oran bilinmiyor. Sentetik hata aracına (H02-05) kaçan yazımlar da konmalıdır.

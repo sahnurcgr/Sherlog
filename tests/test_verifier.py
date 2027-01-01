@@ -143,3 +143,42 @@ def test_yaziyla_sayi():
             DOGRULANDI, "ALL_MATCHED", ["NONSTANDARD_WRITING"])
     assert _karar(f"10.0.0.5 yrmi prtuna bağlandı {A1}.")[:2] == (ISARETLI, "UNRECOGNIZED_VALUE")
     assert _karar(f"10.0.0.5 yedi kapısına bağlandı {A1}.") == (DOGRULANDI, "ALL_MATCHED", ["WRITTEN_NUMBER"])
+
+
+@pytest.mark.parametrize("cumle", [
+    "10.0.0.7'den 10.0.0.5'e bağlanıldı",
+    "10.0.0.5'e bağlanıldı",
+    "10.0.0.7, 10.0.0.5'in 22 portuna bağlandı",
+    "10.0.0.7, 10.0.0.5'in port 22'sine bağlandı",
+    "10.0.0.7, 10.0.0.5 adresinin 22 numaralı hedef portuna bağlandı",
+    "10.0.0.5 adrese çok sayıda bağlantı yapıldı",
+    "10.0.0.7 adresinden 10.0.0.5 adresine istek gönderildi",
+    "10.0.0.7'den 10.0.0.5'e bağlantı kuruldu, incelenmelidir",  # öneri var ama olmuş bir şeyi de anlatıyor
+])
+def test_ters_yon_isaretlenir(cumle):
+    assert _karar(f"{cumle} {A1}.") == (ISARETLI, "DIRECTION_REVERSED", [])
+
+
+@pytest.mark.parametrize("cumle, notlar", [
+    ("10.0.0.5'ten 10.0.0.7'ye bağlanıldı", []),
+    ("10.0.0.7'ye 10.0.0.5'ten bağlantı kuruldu", []),  # sıra ters, ekler doğru
+    ("10.0.0.5 adresten 10.0.0.7 sunucuya bağlantı yapıldı", []),
+    ("10.0.0.5 ile 10.0.0.7 arasında bağlantı kuruldu", []),
+    ("10.0.0.5 adrese sahip bir IP 520 bağlantı yaptı", []),  # Qwen'in yazımı
+    ("10.0.0.5, 10.0.0.7'nin 22 portuna bağlandı", []),
+    ("10.0.0.5'in 22 portuna bağlandığı görüldü", []),  # 'in eki bağlananı gösteriyor
+    ("10.0.0.5'in 10.0.0.7'nin 22 portuna bağlanması şüpheli", []),
+    ("10.0.0.5'in port 22'ye bağlantı kurduğu görüldü", []),
+    ("10.0.0.5'e bağlanılmamalı", []),  # öneri
+    ("10.0.0.5'e bağlantı yapılmamalıdır", []),
+    ("10.0.0.7'den 10.0.0.5'e kurulan bağlantıya yanıt gönderildi", ["DIRECTION_UNCERTAIN"]),
+    ("10.0.0.5'e yönelik uyarı üretildi", ["DIRECTION_UNCERTAIN"]),
+])
+def test_dogru_ya_da_supheli_yon_isaretlenmez(cumle, notlar):
+    assert _karar(f"{cumle} {A1}.") == (DOGRULANDI, "ALL_MATCHED", notlar)
+
+
+def test_iki_yonde_de_trafik_varsa_yon_denetlenmez():
+    donus = kayit("L0000004", datetime(2017, 7, 5, 14, 5, 12), "10.0.0.7", "10.0.0.5", 22, 50001)
+    cumle = f"10.0.0.7'den 10.0.0.5'e bağlanıldı {A1}[L0000004]."
+    assert _karar(cumle, Context([L1, donus])) == (DOGRULANDI, "ALL_MATCHED", [])

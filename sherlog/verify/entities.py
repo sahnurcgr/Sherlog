@@ -308,11 +308,20 @@ _KELIME_EKLI = re.compile(r"[^\W\d]+(?:['’]\w+)?")
 # --- IP'nin yönü -----------------------------------------------------------------------------
 _IP_ADI = r"(?:\s+(?:ip['’]?s|adres|sunucusu?|kaynağ|hedef|kaynak)\s*)"
 _KAYNAK_EKI = re.compile(
-    r"(?::\d{1,5})?(?:['’][dt][ae]n\b|" + _IP_ADI + r"[iıuü]?n[dt][ae]n\b|\s*(?:→|->))", re.IGNORECASE
+    r"(?::\d{1,5})?(?:['’][dt][ae]n\b|" + _IP_ADI + r"[iıuü]?n[dt][ae]n\b|\s+(?:adresten|sunucudan)\b"
+    r"|\s*(?:→|->))", re.IGNORECASE
 )
-# "10.0.0.9'a ait" ve "10.0.0.9'a göre" yön bildirmez.
+# "10.0.0.9'a ait", "10.0.0.9'a göre" ve "10.0.0.9 adrese sahip" yön bildirmez.
 _HEDEF_EKI = re.compile(
-    r"(?::\d{1,5})?(?:['’]y?[ae]|" + _IP_ADI + r"[iıuü]?n[ae])\b(?!\s+(?:ait|göre)\b)", re.IGNORECASE
+    r"(?::\d{1,5})?(?:['’]y?[ae]|" + _IP_ADI + r"[iıuü]?n[ae]|\s+(?:adrese|sunucuya))\b"
+    r"(?!\s+(?:ait|göre|sahip|ilişkin|dair)\b)", re.IGNORECASE
+)
+# "10.0.0.9'un 22 portuna" hedeftir. "10.0.0.5'in 22 portuna bağlandığı" cümlesinde ise ek bağlananı
+# gösterir; bu yüzden ardından -dığı ya da -ması ekli bir fiil geliyorsa yön okunmaz.
+_HEDEF_PORTU = re.compile(
+    r"(?::\d{1,5})?(?:['’]n?[ıiuü]n|" + _IP_ADI + r"[iıuü]?n[ıiuü]n)\b"
+    r"(?:(?!\bkaynak|\d{1,3}\.\d)[^;\[]){0,60}?\b(?:po?rt(?:una|larına)|port\s+\d+['’]s[ıi]n[ae])\b"
+    r"(?!.*\w(?:[dt][ıiuü]ğ[ıiuü]|m[ae]s[ıi]))", re.IGNORECASE
 )
 _KAYNAK_ONU = re.compile(r"\bkaynak(?:\s+(?:ip|adres)\w*)?\s*:?\s*$", re.IGNORECASE)
 _HEDEF_ONU = re.compile(r"(?:\bhedef(?:\s+(?:ip|adres)\w*)?\s*:?|→|->)\s*$", re.IGNORECASE)
@@ -706,7 +715,7 @@ class EntityExtractor:
                 _ekle(sonuc.targets, m.group(1))
             elif _KAYNAK_ONU.search(cumle, 0, m.start()):
                 _ekle(sonuc.sources, m.group(1))
-            elif _HEDEF_ONU.search(cumle, 0, m.start()):
+            elif _HEDEF_ONU.search(cumle, 0, m.start()) or _HEDEF_PORTU.match(cumle, m.end()):
                 _ekle(sonuc.targets, m.group(1))
 
         # IP ve IP:port farklı adımlarda bulunduğu için cümledeki sıraya göre yeniden diz.
