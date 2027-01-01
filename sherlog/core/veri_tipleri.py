@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:  # record_store ileride durum kodlarını buradan alacak (K-11); döngü olmasın
+    from sherlog.core.record_store import RecordRef
 
 # Uyarı türleri
 BILINEN_SALDIRI = "bilinen_saldiri"
@@ -12,19 +15,6 @@ BILINMEYEN_ANOMALI = "bilinmeyen_anomali"
 DOGRULANDI = "dogrulandi"
 ISARETLI = "isaretli"
 DOGRULANAMADI = "dogrulanamadi"
-
-
-@dataclass(frozen=True)
-class RecordRef:
-    """Bir kaydın özet adımlarında gereken kısmı; ham satırı ve etiketi taşımaz."""
-
-    record_id: str
-    timestamp: datetime  # UTC
-    src_ip: str
-    dst_ip: str
-    src_port: int | None
-    dst_port: int | None
-    protocol: str
 
 
 @dataclass

@@ -6,21 +6,30 @@ import pytest
 
 from sherlog.context.record_grouper import RecordGrouper
 from sherlog.core.config import Config
+from sherlog.core.record_store import RecordRef, RecordStore
 from sherlog.core.veri_tipleri import (
     BILINMEYEN_ANOMALI,
     DOGRULANAMADI,
     DOGRULANDI,
     ISARETLI,
     Context,
-    RecordRef,
 )
 from sherlog.verify.verifier import Verifier
 
 config = Config.load(Path(__file__).parents[1] / "config.yaml")
 verifier = Verifier(config)
-L1 = RecordRef("L0000001", datetime(2017, 7, 5, 14, 5, 12), "10.0.0.5", "10.0.0.7", 50001, 22, "tcp")
-L2 = RecordRef("L0000002", datetime(2017, 7, 5, 14, 9, 0), "10.0.0.9", "10.0.0.7", 50002, 80, "tcp")
-L3 = RecordRef("L0000003", datetime(2017, 7, 5, 23, 59, 50), "10.0.0.5", "10.0.0.7", 50003, 443, "tcp")
+
+
+def kayit(no, an, kaynak, hedef, kaynak_port, hedef_port, protokol="tcp"):
+    """Testte gereken alanlarla bir RecordRef; zaman RecordStore'daki gibi ISO 8601 UTC metnidir."""
+    zaman = an.replace(tzinfo=timezone.utc).isoformat(timespec="microseconds")
+    return RecordRef(no, "CIC-IDS2017", "gecerli", zaman, kaynak, hedef, kaynak_port, hedef_port, protokol,
+                     0.1, 1.0, 1.0, 10.0, 10.0)
+
+
+L1 = kayit("L0000001", datetime(2017, 7, 5, 14, 5, 12), "10.0.0.5", "10.0.0.7", 50001, 22, "tcp")
+L2 = kayit("L0000002", datetime(2017, 7, 5, 14, 9, 0), "10.0.0.9", "10.0.0.7", 50002, 80, "tcp")
+L3 = kayit("L0000003", datetime(2017, 7, 5, 23, 59, 50), "10.0.0.5", "10.0.0.7", 50003, 443, "tcp")
 baglam = Context([L1, L2, L3])
 A1, A2, A3 = "[L0000001]", "[L0000002]", "[L0000003]"
 
@@ -92,8 +101,8 @@ def test_servis_portu():
 
 
 def test_cok_atifli_tek_baglanti():
-    kayitlar = [RecordRef(f"L{i:07d}", L1.timestamp, "10.0.0.5", "10.0.0.7", 40000 + i, 22, "tcp")
-                for i in range(1, 301)]
+    an = datetime(2017, 7, 5, 14, 5, 12)
+    kayitlar = [kayit(f"L{i:07d}", an, "10.0.0.5", "10.0.0.7", 40000 + i, 22) for i in range(1, 301)]
     gruplar = RecordGrouper(config).group(kayitlar)
     ctx = Context(kayitlar)
     dogru = RecordGrouper.expand("10.0.0.5, 10.0.0.7'nin port 22'sine bağlandı [B1].", gruplar)
@@ -103,10 +112,22 @@ def test_cok_atifli_tek_baglanti():
     assert _karar("10.0.0.5 port 22'ye bağlandı [B9].", ctx)[1] == "NO_CITATION"
 
 
-def test_saat_dilimli_kayit():
-    an = datetime(2017, 7, 5, 14, 5, tzinfo=timezone.utc)
-    r = RecordRef("L0000001", an, "10.0.0.5", "10.0.0.7", 50001, 22, "tcp")
-    assert _karar(f"10.0.0.5, 14:05'te bağlandı {A1}.", Context([r]))[0] == DOGRULANDI
+def test_kayit_deposundan_okunan_kayit(tmp_path):
+    """RecordStore -> RecordGrouper -> Verifier zinciri."""
+    satirlar = [{
+        "record_id": f"L{i:07d}", "dataset": "CIC-IDS2017", "source_file": "tuesday.csv", "row_no": i,
+        "raw_line": "ham", "sha256": "0" * 64, "row_status": "gecerli", "status_reason": None,
+        "timestamp": f"2017-07-04T17:34:{i:02d}.000000+00:00", "src_ip": "10.0.0.5", "dst_ip": "10.0.0.7",
+        "src_port": 40000 + i, "dst_port": 22, "protocol": "tcp", "duration": 0.1, "src_pkts": 1.0,
+        "dst_pkts": 1.0, "src_bytes": 1.0, "dst_bytes": 1.0, "label": 1, "attack_type": "SSH-Patator",
+    } for i in range(1, 31)]
+    RecordStore.build(tmp_path / "records.db", satirlar)
+    with RecordStore(tmp_path / "records.db") as depo:
+        kayitlar = depo.records_for_context("10.0.0.5", "2017-07-04T17:30:00", "2017-07-04T17:40:00")
+    gruplar = RecordGrouper(config).group(kayitlar)
+    assert [len(g.records) for g in gruplar] == [30]
+    cumle = RecordGrouper.expand("10.0.0.5, 17:34'te port 22'ye bağlandı [B1].", gruplar)
+    assert _karar(cumle, Context(kayitlar)) == (DOGRULANDI, "ALL_MATCHED", [])
 
 
 def test_yeniden_uretim():
@@ -116,7 +137,7 @@ def test_yeniden_uretim():
 
 
 def test_yaziyla_sayi():
-    r = RecordRef("L0000001", L1.timestamp, "10.0.0.5", "10.0.0.7", 50001, 400, "tcp")
+    r = kayit("L0000001", datetime(2017, 7, 5, 14, 5, 12), "10.0.0.5", "10.0.0.7", 50001, 400, "tcp")
     for yazim in ("dört yüz", "dort yuz", "dortyuz"):
         assert _karar(f"10.0.0.5 {yazim} portuna bağlandı {A1}.", Context([r])) == (
             DOGRULANDI, "ALL_MATCHED", ["NONSTANDARD_WRITING"])

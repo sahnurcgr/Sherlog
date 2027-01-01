@@ -1,17 +1,18 @@
 """RecordGrouper testleri: aynı bağlantıya ait kayıtların gruplanması ve atıfların açılması."""
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from sherlog.context.record_grouper import RecordGrouper
 from sherlog.core.config import Config
-from sherlog.core.veri_tipleri import RecordRef
+from sherlog.core.record_store import RecordRef
 
 grouper = RecordGrouper(Config.load(Path(__file__).parents[1] / "config.yaml"))
 
 
 def _kayit(no, hedef="10.0.0.9", port=22, sn=0):
-    an = datetime(2017, 7, 4, 17, 34) + timedelta(seconds=sn)
-    return RecordRef(f"L{no:07d}", an, "10.0.0.5", hedef, 40000 + no, port, "tcp")
+    an = datetime(2017, 7, 4, 17, 34, tzinfo=timezone.utc) + timedelta(seconds=sn)
+    return RecordRef(f"L{no:07d}", "CIC-IDS2017", "gecerli", an.isoformat(timespec="microseconds"),
+                     "10.0.0.5", hedef, 40000 + no, port, "tcp", 0.1, 1.0, 1.0, 10.0, 10.0)
 
 
 def test_ayni_baglanti_tek_grup():

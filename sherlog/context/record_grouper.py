@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import datetime
 
 from sherlog.core.config import Config
-from sherlog.core.veri_tipleri import RecordRef
+from sherlog.core.record_store import RecordRef
 
 _GRUP_ATFI = re.compile(r"\[(B\d+(?:\s*,\s*B\d+)*)\]")
 
@@ -30,7 +31,8 @@ class RecordGroup:
             port = f"{len(portlar)} farklı hedef port (port {portlar[0]} ile port {portlar[-1]} arası)"
         else:
             port = f"port {portlar[0]}" if portlar else "port yok"
-        zamanlar = [f"{r.timestamp:%Y-%m-%d %H:%M:%S}" for r in (ilk, self.records[-1])]
+        uclar = [datetime.fromisoformat(r.timestamp) for r in (ilk, self.records[-1])]
+        zamanlar = [f"{z:%Y-%m-%d %H:%M:%S}" for z in uclar]
         return (f"{self.code} | {ilk.src_ip} → {ilk.dst_ip} | {port} | {ilk.protocol} | "
                 f"{len(self.records)} kayıt | {' – '.join(dict.fromkeys(zamanlar))}")
 

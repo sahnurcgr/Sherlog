@@ -17,13 +17,13 @@ import re
 from datetime import datetime, timedelta, timezone
 
 from sherlog.core.config import Config
+from sherlog.core.record_store import RecordRef
 from sherlog.core.veri_tipleri import (
     BILINMEYEN_ANOMALI,
     DOGRULANAMADI,
     DOGRULANDI,
     ISARETLI,
     Context,
-    RecordRef,
     SentenceDecision,
 )
 from sherlog.verify.entities import Candidate, EntityExtractor, TimeValue
@@ -49,8 +49,9 @@ WRITTEN_NUMBER = "WRITTEN_NUMBER"
 _TEK_SAYI_DEGIL = re.compile(r"\d\s?[.,:–-]\d|\d[OolI]|[OolI]\d")
 
 
-def _utc(zaman: datetime) -> datetime:
-    """Saat dilimi bilgisi varsa UTC'ye çevirip bilgiyi atar; yoksa zaman zaten UTC'dir."""
+def _utc(metin: str) -> datetime:
+    """Kaydın ISO 8601 zamanını dilim bilgisi olmayan UTC'ye çevirir (cümledeki zamanlar da böyledir)."""
+    zaman = datetime.fromisoformat(metin)
     return zaman.astimezone(timezone.utc).replace(tzinfo=None) if zaman.tzinfo else zaman
 
 
