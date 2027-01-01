@@ -28,6 +28,7 @@ data:                                 # F1 - ayrıntılar: docs/veri_kurallari.m
 context:
   row_limit: 20                       # varsayılan; bağlam penceresine sığacak değerde tutulur
   window_minutes: 5
+  max_ports_per_pair: 10              # iki IP arasında daha çok hedef port varsa tek (tarama) grubu olur
 
 llm:
   host: http://127.0.0.1:11434        # yalnızca yerel Ollama
@@ -40,3 +41,33 @@ llm:
 verify:
   enabled: true                       # FR-39: kapalı mod için false
   time_tolerance_seconds: 60
+  flag_unrecognized: true             # anlaşılamayan ve kayıtla eşleşmeyen değer cümleyi işaretler
+  # Sözlük: kelimelerin kök hali yazılır, ekler kendiliğinden tanınır. Portlar servisin olağan portlarıdır;
+  # servis başka portta da çalışabilir, bu yüzden uyuşmazlık tek başına hata sayılmaz.
+  services:
+    SSH: {ports: [22], terms: [ssh, güvenli kabuk]}
+    HTTP: {ports: [80, 8080], terms: [http, web sunucu, web trafi, web servis, web isteğ, web port]}
+    HTTPS: {ports: [443], terms: [https, güvenli web]}
+    FTP: {ports: [20, 21], terms: [ftp, dosya aktarım]}
+    DNS: {ports: [53], terms: [dns, alan adı sorgu, alan adı sunucu]}
+    RDP: {ports: [3389], terms: [rdp, uzak masaüstü]}
+    SMB: {ports: [139, 445], terms: [smb, dosya paylaşım]}
+    SMTP: {ports: [25], terms: [smtp, e-posta sunucu]}
+    Telnet: {ports: [23], terms: [telnet]}
+    MySQL: {ports: [3306], terms: [mysql]}
+  # UNSW-NB15'teki "Generic" ve "Analysis" günlük dilde de geçtiği için listede yok.
+  attacks:
+    Brute Force: [brute force, brute-force, bruteforce, kaba kuvvet, parola deneme, şifre deneme, patator]
+    DoS/DDoS: [dos, ddos, hizmet engelleme, hizmet reddi, slowloris, slowhttptest, goldeneye]
+    Port Tarama: [port tarama, port scan, portscan]
+    SQL Injection: [sql injection, sql enjeksiyon]
+    XSS: [xss, cross-site scripting, siteler arası betik]
+    Botnet: [botnet, bot saldırı, bot ağ]
+    Infiltration: [infiltration, sızma]
+    Heartbleed: [heartbleed]
+    Exploit: [exploit, istismar]
+    Fuzzing: [fuzzer, fuzzing]
+    Reconnaissance: [reconnaissance, keşif]
+    Backdoor: [backdoor, arka kapı]
+    Shellcode: [shellcode, kabuk kodu]
+    Worm: [worm, solucan]

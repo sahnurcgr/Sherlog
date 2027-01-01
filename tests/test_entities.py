@@ -5,12 +5,22 @@ Beklenen değerler sözlükte verilmeyen türler için boş liste kabul edilir.
 """
 import random
 from datetime import date, time
+from pathlib import Path
 
 import pytest
 
-from sherlog.verify.entities import Candidate, EntityExtractor, TimeValue
+from sherlog.core.config import Config
+from sherlog.verify.entities import (
+    Candidate,
+    EntityExtractor,
+    TimeValue,
+    _sayi_adlari,
+    _sayi_kelimeleri,
+    _yazidan_sayi,
+)
 
 ex = EntityExtractor()
+sozluklu = EntityExtractor(Config.load(Path(__file__).parents[1] / "config.yaml"))
 
 
 def _kontrol(cumle, atif=(), ip=(), port=(), zaman=(), taninmayan=()):
@@ -243,8 +253,40 @@ def test_sonuc_tipi():
 
 # --- Tanınmayan adaylar ------------------------------------------------------
 
-def test_ekli_port_yazimi_aday():
-    _kontrol("10.0.0.5'in 80 portuna istek gitti.", ip=["10.0.0.5"], taninmayan=[("port", "80 portuna")])
+def test_sayim_olabilecek_port_yazimi_aday():
+    _kontrol("10.0.0.5'in 111 porta isteği gitti.", ip=["10.0.0.5"], taninmayan=[("port", "111 porta")])
+    _kontrol("10.0.0.5 10 portu taradı.", ip=["10.0.0.5"], taninmayan=[("port", "10 portu")])
+
+
+# Qwen'in gerçek kayıtlardan yazdığı özetlerde en sık görülen yazımlar
+@pytest.mark.parametrize("parca, port", [
+    ("80 numaralı hedef portuna", [80]), ("55146 numaralı kaynak portu", [55146]),
+    ("21 ve 59440 numaralı hedef portu", [21, 59440]), ("22 numaralı SSH portuna", [22]),
+    ("80 nolu porta", [80]), ("80 no'lu porta", [80]),
+    ("443 portu üzerinden", [443]), ("111 portuna", [111]), ("80 hedef portuna", [80]),
+    ("80. porta", [80]), ("80.porta", [80]), ("25. port üzerinden", [25]),
+    ("443, 80 ve 123 portlarına", [443, 80, 123]), ("55020 ve 55012 port numaralarına", [55020, 55012]),
+    ("15133 numaralı kaynak portuyla 80 numaralı hedef portuna", [15133, 80]),
+])
+def test_serbest_port_yazimlari(parca, port):
+    sonuc = ex.extract(f"10.0.0.5, {parca} bağlandı [L0000042].")
+    assert sonuc.ports == port
+    assert not sonuc.unrecognized and not sonuc.unexplained
+
+
+def test_serbest_yazimda_aralik_disi_port_aday():
+    _kontrol("70000 numaralı hedef portuna gitti.", taninmayan=[("port", "70000 numaralı hedef portuna")])
+
+
+def test_madde_numarasi_port_sayilmaz():
+    assert ex.extract("3. Port taramalarını inceleyin.").ports == []
+
+
+def test_tane_sayimdir():
+    sonuc = ex.extract("111 portuna yönelik 290 tane bağlantı yapıldı.")
+    assert sonuc.ports == [111]
+    assert [a.text for a in sonuc.counts] == ["290 tane bağlantı"]
+    assert not sonuc.unrecognized and not sonuc.unexplained
 
 
 def test_portu_sayi_yazimi_aday():
@@ -344,15 +386,16 @@ def _uyari_var(cumle):
 
 @pytest.mark.parametrize("cumle", [
     # port: farklı yazım
-    "port: 80", "port (80)", 'port "80"', "port no 80", "port80", "80port", "80 nolu port", "80 no'lu port",
-    "80. port", "TCP/80", "80 TCP", "80'e bağlandı", "80 hedef portuna", "80 sunucu portuna",
+    "port: 80", "port (80)", 'port "80"', "port no 80", "port80", "80port",
+    "80. port", "TCP/80", "80 TCP", "80'e bağlandı", "80 sunucu portuna",
     "bağlantı noktası 80", "80 numaralı bağlantı noktası", "22 hedef bağlantı noktasına",
     "port: 80 bağlantı aldı",
     # port: liste ve aralık
-    "port 80 veya 443", "port 80/443", "80 ve 443 numaralı portlar", "80, 443 portları", "port 22-25",
+    "port 80 veya 443", "port 80/443", "port 22-25",
     "portlar: 80, 443", "port aralığı 20-25",
     # port: yazım hatası, harf karışması
-    "yrmi numaralı port", "yrmi portuna", "port yrmi", "80 numralı port", "prot 80", "port 8O", "port 2 2",
+    "yrmi numaralı port", "yrmi portuna", "yrmi numaralı hedef portuna", "yrmi hedef portuna",
+    "port yrmi", "80 numralı port", "prot 80", "port 8O", "port 2 2",
     # port: yazıyla ya da servis adıyla
     "yirmi numaralı port", "port yirmi iki", "portu yirmi ikiydi", "seksen portuna", "yirminci port",
     "yirmi iki nolu port", "yirmi ikiye bağlandı", "bağlantı noktası yirmi iki", "SSH portu",
@@ -475,3 +518,111 @@ def test_karisik_kumede_yanlis_alarm_yok(cumle):
 
 def test_yaziyla_sayim():
     assert [a.text for a in ex.extract("Yüz yirmi bağlantı açıldı.").counts] == ["Yüz yirmi bağlantı"]
+
+
+# --- Sözlük: servis ve saldırı adları --------------------------------------
+
+@pytest.mark.parametrize("cumle, ad, port", [
+    ("10.0.0.5 SSH ile bağlandı", "SSH", 22), ("10.0.0.5 HTTPS üzerinden bağlandı", "HTTPS", 443),
+    ("10.0.0.5 web sunucusuna bağlandı", "HTTP", 80), ("uzak masaüstü hizmetine girildi", "RDP", 3389),
+    ("güvenli web trafiği oluştu", "HTTPS", 443), ("SSH'ye bağlandı", "SSH", 22),
+    ("DNS portuna gitti", "DNS", 53),
+])
+def test_servis_adi(cumle, ad, port):
+    sonuc = sozluklu.extract(cumle)
+    assert [s.name for s in sonuc.services] == [ad]
+    assert port in sonuc.services[0].ports
+    assert sonuc.ports == []  # port cümlede yazmıyor; karşılaştırmayı Verifier yapar
+    assert not sonuc.unrecognized and not sonuc.unexplained
+
+
+@pytest.mark.parametrize("cumle, ad", [
+    ("Brute force saldırısı yapıldı.", "Brute Force"), ("Kaba kuvvet denemesi görüldü.", "Brute Force"),
+    ("DDoS saldırısı olabilir.", "DoS/DDoS"), ("Port taramasına benziyor.", "Port Tarama"),
+    ("port scanning saldırısı", "Port Tarama"), ("SQL enjeksiyonu denendi.", "SQL Injection"),
+])
+def test_saldiri_adi(cumle, ad):
+    assert [s.name for s in sozluklu.extract(cumle).attacks] == [ad]
+
+
+@pytest.mark.parametrize("cumle", [
+    "Dosya sunucusu incelenmelidir.", "Bu saldırı analiz edilmelidir.", "10.0.0.5 şüpheli davranış gösterdi.",
+])
+def test_sozluk_yanlis_eslesmez(cumle):
+    sonuc = sozluklu.extract(cumle)
+    assert sonuc.services == [] and sonuc.attacks == []
+
+
+def test_sozluk_yapilandirmasiz_bos():
+    sonuc = ex.extract("SSH ile brute force yapıldı.")
+    assert sonuc.services == [] and sonuc.attacks == []
+
+
+def test_sozluk_rakami_gizlemez():
+    sonuc = sozluklu.extract("10.0.0.5 SSH 2222 ile bağlandı.")
+    assert [a.text for a in sonuc.unexplained] == ["2222"]
+
+
+@pytest.mark.parametrize("parca, port", [
+    ("58159, 33806 ve 61296. portlara", [58159, 33806, 61296]), ("HTTP portu 80'ye", [80]),
+    ("50773. porta 80. porttan", [50773, 80]),
+])
+def test_sirali_ve_servisli_port(parca, port):
+    sonuc = sozluklu.extract(f"10.0.0.5, {parca} bağlandı.")
+    assert sonuc.ports == port
+    assert not sonuc.unrecognized and not sonuc.unexplained
+
+
+@pytest.mark.parametrize("cumle", [
+    "Kaynak bayt 564, kaynak paket 10 görüldü.", "Bağlantılar 5 ila 5.724 saniye sürdü.",
+    "4902 ile 4924 arası paket gönderildi.", "HTTP portu 80 kez denendi.",
+])
+def test_aralik_ve_oznitelik_port_sayilmaz(cumle):
+    sonuc = sozluklu.extract(cumle)
+    assert sonuc.ports == [] and not sonuc.unexplained
+
+
+# --- Yazıyla sayılar: büyük küçük ayrımı yok, "port" kelimesi şart değil -----
+
+@pytest.mark.parametrize("parca", [
+    "yrmi prtuna", "yrmiye", "yrmiiki prtuna", "yimri kapısına", "yirrmi üzerinden", "sekzen prtuna",
+    "yediye", "dokuza", "beşe", "on'a", "bine", "dort yuz portuna", "bes prtuna", "prt yirmiiki ye",
+])
+def test_yaziyla_sayi_sessizce_gecmez(parca):
+    sonuc = ex.extract(f"10.0.0.5 {parca} bağlandı.")
+    assert sonuc.unexplained or sonuc.unrecognized
+
+
+@pytest.mark.parametrize("parca, sayi", [("yedi kapısına", "yedi"), ("iki taraflı olarak", "iki")])
+def test_eksiz_sayi_written_listesinde(parca, sayi):
+    sonuc = ex.extract(f"10.0.0.5 {parca} bağlandı.")
+    assert sonuc.written == [sayi]
+    assert not sonuc.unexplained
+
+
+@pytest.mark.parametrize("cumle", [
+    "Bu yüzden ona yönelik trafik belli bir sınırın altında kalmış.",
+    "Bağlantı elle kırıldı, dokümana bakın.",
+    "Alt ağdan birden fazla istek geldi.", "Onu ve ondan gelen trafiği inceleyin.",
+])
+def test_sayiya_benzeyen_kelimeler(cumle):
+    sonuc = ex.extract(cumle)
+    assert not sonuc.unexplained and not sonuc.written
+
+
+@pytest.mark.parametrize("parca, deger", [
+    ("dört yüz portuna", 400), ("dort yuz portuna", 400), ("dortyuz portuna", 400), ("dörtyüz prtuna", 400),
+    ("dört yüz kırk üç portuna", 443), ("port yirmi ikiye", 22), ("yirmiikiye", 22), ("yediye", 7),
+    ("elli beş bin yüz kırk altı numaralı hedef portuna", 55146), ("seksen seksen portuna", None),
+    ("yrmi iki portuna", None), ("yrmi prtuna", None),
+])
+def test_yaziyla_sayinin_degeri(parca, deger):
+    sonuc = ex.extract(f"10.0.0.5 {parca} bağlandı.")
+    assert sonuc.unexplained
+    assert {a.value for a in sonuc.unexplained} == {deger}
+
+
+def test_butun_portlar_yazidan_okunur():
+    for port in range(65536):
+        assert _yazidan_sayi(_sayi_kelimeleri(port)) == port
+        assert _sayi_adlari("".join(_sayi_kelimeleri(port))) == _sayi_kelimeleri(port)
